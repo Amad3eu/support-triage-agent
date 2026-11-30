@@ -8,6 +8,13 @@ from pydantic import BaseModel
 from .models import ReviewDecision, TicketIn
 
 
+class NodeMetric(BaseModel):
+    node: str
+    latency_ms: int
+    input_tokens: int
+    output_tokens: int
+
+
 class TicketView(BaseModel):
     id: str
     status: Literal["awaiting_review", "sent", "rejected"]
@@ -17,6 +24,7 @@ class TicketView(BaseModel):
     review_reasons: list[str]
     reviewed_by: Literal["policy", "human"] | None
     articles: list[str]
+    metrics: list[NodeMetric]
 
 
 class TicketService:
@@ -70,4 +78,5 @@ class TicketService:
             review_reasons=waiting["reasons"] if waiting else values.get("review_reasons", []),
             reviewed_by=None if waiting else values.get("reviewed_by"),
             articles=[article["id"] for article in values.get("context", {}).get("articles", [])],
+            metrics=values.get("metrics", []),
         )

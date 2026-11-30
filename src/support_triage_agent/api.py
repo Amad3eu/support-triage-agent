@@ -1,3 +1,4 @@
+import logging
 import os
 import sqlite3
 
@@ -15,6 +16,8 @@ from .service import TicketService, TicketView
 
 def create_app(graph: CompiledStateGraph | None = None) -> FastAPI:
     if graph is None:
+        # Sem isto, as linhas de métrica dos nós (nível INFO) não aparecem ao lado do log do uvicorn.
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
         # SQLite basta para uma instância só; com várias, trocar por PostgresSaver.
         connection = sqlite3.connect(os.environ.get("DATABASE_PATH", "tickets.db"), check_same_thread=False)
         graph = build_graph(model_from_env(), SqliteSaver(connection))
