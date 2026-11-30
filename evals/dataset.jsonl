@@ -1,0 +1,16 @@
+{"text": "Preciso da segunda via do boleto de dezembro", "category": "billing", "priority": "low"}
+{"text": "Paguei o PIX ontem e a fatura ainda aparece em aberto", "category": "billing", "priority": "medium"}
+{"text": "Fui cobrado duas vezes este mês, quero o estorno", "category": "billing", "priority": "high"}
+{"text": "Meu boleto venceu, ainda consigo pagar?", "category": "billing", "priority": "low"}
+{"text": "Qual a forma de pagamento mais rápida para liberar o serviço?", "category": "billing", "priority": "medium"}
+{"text": "O site da loja está fora do ar desde as 8h, estamos perdendo vendas", "category": "technical", "priority": "urgent"}
+{"text": "Aparece erro 502 quando abro o painel", "category": "technical", "priority": "high"}
+{"text": "O site está muito lento à tarde", "category": "technical", "priority": "medium"}
+{"text": "Os e-mails do domínio pararam de chegar", "category": "technical", "priority": "high"}
+{"text": "O certificado SSL expirou e o navegador mostra alerta", "category": "technical", "priority": "high"}
+{"text": "Esqueci minha senha e o link de redefinição não chega", "category": "account", "priority": "medium"}
+{"text": "Quero trocar o e-mail de contato da conta", "category": "account", "priority": "low"}
+{"text": "Não consigo entrar no painel, diz usuário bloqueado", "category": "account", "priority": "high"}
+{"text": "Como adiciono outra pessoa da equipe com acesso ao painel?", "category": "account", "priority": "low"}
+{"text": "Vocês têm vaga de estágio?", "category": "other", "priority": "low"}
+{"text": "Parabéns pelo atendimento de ontem!", "category": "other", "priority": "low"}
