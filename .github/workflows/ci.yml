@@ -15,3 +15,15 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Constrói e sobe a imagem: confere que ela instala, roda sem root e responde.
+      - run: docker build -t support-triage-agent .
+      - run: |
+          docker run -d --name api -p 8000:8000 -e LLM_BASE_URL=http://127.0.0.1:9/v1 -e LLM_MODEL=none support-triage-agent
+          for attempt in $(seq 1 30); do curl -sf localhost:8000/openapi.json > /dev/null && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/docs)" = 200
+          test "$(docker exec api whoami)" = app
