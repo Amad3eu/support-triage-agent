@@ -33,10 +33,12 @@ DRAFT_PROMPT = (
 class ChatSupportModel:
     def __init__(self, chat: BaseChatModel) -> None:
         self._chat = chat
-        self._triage = chat.with_structured_output(Triage)
 
     def triage(self, ticket: str) -> Triage:
-        result = self._triage.invoke([("system", TRIAGE_PROMPT), ("human", ticket)])
+        # Montado na hora, não no construtor: um modelo sem suporte a saída estruturada
+        # ainda serve para escrever a resposta.
+        structured = self._chat.with_structured_output(Triage)
+        result = structured.invoke([("system", TRIAGE_PROMPT), ("human", ticket)])
         return Triage.model_validate(result)
 
     def draft(self, ticket: str, triage: Triage, context: dict[str, Any]) -> str:

@@ -1,5 +1,11 @@
-from typing import Any, Literal, TypedDict
+import logging
+import operator
+import time
+from collections.abc import Callable
+from typing import Annotated, Any, Literal, TypedDict
 
+from langchain_core.callbacks import get_usage_metadata_callback
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
@@ -22,10 +28,47 @@ class TicketState(TypedDict, total=False):
     reply: str | None
     status: Literal["sent", "rejected"]
     reviewed_by: Literal["policy", "human"]
+    # Uma entrada por nó executado. O reducer junta as listas em vez de sobrescrever.
+    metrics: Annotated[list[dict[str, Any]], operator.add]
 
 
 # Para onde cada categoria vai depois da triagem. "other" não busca contexto nenhum.
 ROUTES = {"billing": "load_invoices", "technical": "search_articles", "account": "search_articles"}
+
+logger = logging.getLogger("support_triage_agent")
+
+Node = Callable[[TicketState], TicketState]
+
+
+def observed(name: str, node: Node) -> Callable[[TicketState, RunnableConfig], TicketState]:
+    """Mede o tempo e os tokens de cada nó e registra no log com o id do chamado.
+
+    O nó que para num interrupt não é medido nessa passada: ele roda de novo na retomada
+    e é medido lá, uma vez só.
+    """
+
+    def run(state: TicketState, config: RunnableConfig) -> TicketState:
+        started = time.perf_counter()
+        # Soma o uso que os modelos de chat reportam durante o nó, qualquer que seja o provedor.
+        with get_usage_metadata_callback() as usage:
+            update = node(state)
+        metric = {
+            "node": name,
+            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "input_tokens": sum(item["input_tokens"] for item in usage.usage_metadata.values()),
+            "output_tokens": sum(item["output_tokens"] for item in usage.usage_metadata.values()),
+        }
+        logger.info(
+            "node=%s ticket=%s latency_ms=%d input_tokens=%d output_tokens=%d",
+            name,
+            config.get("configurable", {}).get("thread_id"),
+            metric["latency_ms"],
+            metric["input_tokens"],
+            metric["output_tokens"],
+        )
+        return {**update, "metrics": [metric]}
+
+    return run
 
 
 def build_graph(model: SupportModel, checkpointer: BaseCheckpointSaver):
@@ -72,11 +115,11 @@ def build_graph(model: SupportModel, checkpointer: BaseCheckpointSaver):
         }
 
     graph = StateGraph(TicketState)
-    graph.add_node("classify", classify)
-    graph.add_node("load_invoices", load_invoices)
-    graph.add_node("search_articles", find_articles)
-    graph.add_node("draft", draft)
-    graph.add_node("review", review)
+    graph.add_node("classify", observed("classify", classify))
+    graph.add_node("load_invoices", observed("load_invoices", load_invoices))
+    graph.add_node("search_articles", observed("search_articles", find_articles))
+    graph.add_node("draft", observed("draft", draft))
+    graph.add_node("review", observed("review", review))
     graph.add_edge(START, "classify")
     graph.add_conditional_edges("classify", route, ["load_invoices", "search_articles", "draft"])
     graph.add_edge("load_invoices", "draft")

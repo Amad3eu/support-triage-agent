@@ -29,6 +29,16 @@ flowchart LR
 - **Cada chamado é uma thread do checkpointer.** O estado, inclusive a pausa, fica no SQLite e sobrevive a reinício: um teste abre o chamado, cria outro processo com uma conexão nova ao mesmo arquivo e conclui a revisão.
 - **Provedor fora do ar vira 502.** O chamado fica salvo no último passo concluído e não aparece pela metade em `GET /tickets/{id}`.
 
+## Observabilidade
+
+Cada nó do grafo é medido: tempo em milissegundos e tokens de entrada e saída, somados a partir do que o modelo de chat reporta (vale para qualquer provedor do LangChain). As medidas aparecem em `metrics` na resposta da API e numa linha de log por nó:
+
+```text
+INFO support_triage_agent node=draft ticket=7d41... latency_ms=840 input_tokens=412 output_tokens=96
+```
+
+O nó que pausa para revisão é medido uma vez só, na retomada, e um teste confere isso.
+
 ## Avaliação
 
 `evals/dataset.jsonl` tem 16 chamados rotulados (categoria e prioridade). O avaliador mede a acurácia, mostra para onde o modelo erra (matriz de confusão das categorias) e sai com código 1 se a acurácia de categoria ficar abaixo de 80%, para servir de portão numa troca de modelo ou de prompt.
