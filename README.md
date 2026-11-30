@@ -59,6 +59,15 @@ curl -s localhost:8000/tickets/<id>/review -H 'content-type: application/json' \
 
 O provedor é qualquer endpoint compatível com a API da OpenAI (OpenAI, OpenRouter, Ollama), pelo `langchain-openai`.
 
+### Com Docker
+
+```bash
+cp .env.example .env      # LLM_BASE_URL, LLM_MODEL e LLM_API_KEY
+docker compose up --build
+```
+
+A imagem roda sem root e guarda o estado dos chamados no volume `/data`, então a pausa de uma revisão sobrevive a recriar o contêiner.
+
 ## Testes
 
 ```bash
